@@ -13,53 +13,75 @@ $message = "";
 $redirect = false;
 
 if (isset($_POST['submit'])) {
-    $email = mysqli_real_escape_string($conn, $_POST['email']);
 
-    // Check if email exists in users table
+    $email = mysqli_real_escape_string($conn, trim($_POST['email']));
+
+    // Check whether the entered email exists
     $query_user = "SELECT * FROM users WHERE email='$email' LIMIT 1";
     $result_user = mysqli_query($conn, $query_user);
 
-    if (mysqli_num_rows($result_user) > 0) {
+    if ($result_user && mysqli_num_rows($result_user) > 0) {
+
         $user = mysqli_fetch_assoc($result_user);
 
-        $_SESSION['role'] = $user['role']; 
+        // Store registered user's information
+        $_SESSION['role'] = $user['role'];
         $_SESSION['reset_email'] = $email;
-        $_SESSION['otp'] = rand(100000, 999999);
+        $_SESSION['otp'] = random_int(100000, 999999);
 
-        // PHPMailer
         $mail = new PHPMailer(true);
 
         try {
+
+            // SMTP Configuration
             $mail->isSMTP();
             $mail->Host       = 'smtp.gmail.com';
             $mail->SMTPAuth   = true;
 
-            // ✅ SECURE WAY (NO HARDCODED PASSWORD)
-            $mail->Username   = getenv('SMTP_USER');
-            $mail->Password   = getenv('SMTP_PASS');
+            // Gmail sender account
+            $mail->Username = 'grishmathp@gmail.com';
+            $mail->Password = require 'C:/xampp/private/smtp_config.php';
 
-            $mail->SMTPSecure = 'tls';
-            $mail->Port       = 587;
+            $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+            $mail->Port = 587;
 
-            $mail->setFrom(getenv('SMTP_USER'), 'Complaint Management System');
-            $mail->addAddress($email); // send OTP to user email
+            $mail->setFrom(
+                'grishmathp@gmail.com',
+                'Complaint Management System'
+            );
 
+            // Send OTP to your real Gmail account
+            $mail->addAddress('grishmathp@gmail.com');
+
+            // Email content
             $mail->isHTML(true);
             $mail->Subject = 'Your OTP for Password Reset';
-            $mail->Body    = "
-                OTP for resetting <b>{$email}</b> is: 
+
+            $mail->Body = "
+                <h3>Password Reset Request</h3>
+                <p>Password reset requested for:</p>
+                <p><strong>" . htmlspecialchars($email) . "</strong></p>
+                <p>Your OTP is:</p>
                 <h2>{$_SESSION['otp']}</h2>
+                <p>This OTP is valid for this password reset session.</p>
             ";
 
+            $mail->AltBody =
+                "Your password reset OTP is: " . $_SESSION['otp'];
+
             $mail->send();
-            $message = "OTP sent successfully for <b>{$email}</b>";
+
+            $message = "OTP sent successfully to your recovery Gmail account.";
             $redirect = true;
-
         } catch (Exception $e) {
-            $message = "Mailer Error: {$mail->ErrorInfo}";
-        }
 
+            $message = "Mailer Error: " . htmlspecialchars($mail->ErrorInfo);
+
+            unset($_SESSION['otp']);
+            unset($_SESSION['reset_email']);
+        }
     } else {
+
         $message = "Email not found!";
         $_SESSION['role'] = null;
     }
@@ -68,19 +90,28 @@ if (isset($_POST['submit'])) {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reset Password</title>
+
     <link rel="stylesheet" href="/complaint_management/css/style.css">
 </head>
 
 <body class="reset-page">
+
     <div class="login-container">
+
         <h2>Reset Password</h2>
 
         <form method="POST" action="">
-            <input type="email" name="email" placeholder="Enter your registered email" required>
+            <input
+                type="email"
+                name="email"
+                placeholder="Enter your registered email"
+                required>
+
             <button type="submit" name="submit">Send OTP</button>
         </form>
 
@@ -90,7 +121,12 @@ if (isset($_POST['submit'])) {
             </p>
         <?php endif; ?>
 
-        <p><a href="/complaint_management/login.php" class="back-link">← Back to Login</a></p>
+        <p>
+            <a href="/complaint_management/login.php" class="back-link">
+                ← Back to Login
+            </a>
+        </p>
+
     </div>
 
     <?php if ($redirect): ?>
@@ -100,5 +136,7 @@ if (isset($_POST['submit'])) {
             }, 1500);
         </script>
     <?php endif; ?>
+
 </body>
+
 </html>
