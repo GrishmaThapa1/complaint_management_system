@@ -1,1 +1,32 @@
-./PHPMailer-master
+# PHPMailer
+/PHPMailer-master/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Database backups
+*.sql
+*.sql.gz
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# Temporary files
+*.tmp
+
+# Local configuration
+config.local.php
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+!.env.example

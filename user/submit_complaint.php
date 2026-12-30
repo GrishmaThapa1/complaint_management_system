@@ -33,9 +33,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($error) && isset($_FILES['attachment']) && $_FILES['attachment']['error'] === UPLOAD_ERR_OK) {
 
-        $file_tmp  = $_FILES['attachment']['tmp_name'];
+        $file_tmp = $_FILES['attachment']['tmp_name'];
         $original_name = basename($_FILES['attachment']['name']);
-        $file_ext  = strtolower(pathinfo($original_name, PATHINFO_EXTENSION));
+        $file_ext = strtolower(pathinfo($original_name, PATHINFO_EXTENSION));
 
         $allowed_types = ['jpg', 'jpeg', 'png', 'pdf'];
 
@@ -50,6 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($error)) {
 
             $upload_dir = "../uploads/";
+
             if (!is_dir($upload_dir)) {
                 mkdir($upload_dir, 0755, true);
             }
@@ -65,20 +66,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // Check for duplicate pending complaint (robust)
+    // Check for duplicate pending complaint
     if (empty($error)) {
 
-        // Normalize strings: trim, lowercase, remove extra spaces
         $norm_subject = mb_strtolower(trim($subject));
         $norm_text = mb_strtolower(trim($complaint_text));
-        $norm_text = preg_replace('/\s+/', ' ', $norm_text); // remove multiple spaces/newlines
+        $norm_text = preg_replace('/\s+/', ' ', $norm_text);
 
         $dup_stmt = $conn->prepare(
-            "SELECT id FROM complaints 
-             WHERE user_id=? AND status='pending' 
-             AND LOWER(TRIM(subject))=? 
+            "SELECT id FROM complaints
+             WHERE user_id=? AND status='pending'
+             AND LOWER(TRIM(subject))=?
              AND LOWER(TRIM(complaint_text))=?"
         );
+
         $dup_stmt->bind_param("iss", $user_id, $norm_subject, $norm_text);
         $dup_stmt->execute();
         $dup_result = $dup_stmt->get_result();
@@ -91,9 +92,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Insert complaint
     if (empty($error)) {
 
-        $stmt = $conn->prepare("INSERT INTO complaints 
-            (user_id, subject, complaint_text, attachment, status, created_at) 
-            VALUES (?, ?, ?, ?, 'pending', NOW())");
+        $stmt = $conn->prepare(
+            "INSERT INTO complaints
+             (user_id, subject, complaint_text, attachment, status, created_at)
+             VALUES (?, ?, ?, ?, 'pending', NOW())"
+        );
 
         $stmt->bind_param("isss", $user_id, $subject, $complaint_text, $attachment_path);
 
@@ -159,4 +162,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <?php include "../includes/footer.php"; ?>
+
 </body>

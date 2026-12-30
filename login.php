@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <form method="POST" id="loginForm" autocomplete="off" novalidate>
-                <!--  hidden fields to prevent browser autofill -->
+                <!-- Hidden fields to prevent browser autofill -->
                 <input type="text" name="fakeusernameremembered" style="display:none">
                 <input type="password" name="fakepasswordremembered" style="display:none">
 
